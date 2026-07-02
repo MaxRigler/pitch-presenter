@@ -340,6 +340,21 @@ input {
   pointer-events: none;
 }
 
+/* Raw-camera fallback: shown (mirrored, rounded) when the segmentation model
+   can't load, so the presenter's face still appears over the slide. Overrides
+   .visually-hidden; width/height are set inline to match the cutout box. */
+.head-overlay video.cam-fallback {
+  position: static;
+  display: block;
+  clip: auto;
+  opacity: 1;
+  overflow: visible;
+  transform: scaleX(-1);
+  object-fit: cover;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
 .tray-handle {
   position: absolute;
   bottom: max(10px, env(safe-area-inset-bottom));
@@ -438,6 +453,14 @@ input {
   z-index: 45;
   max-width: 90vw;
   text-align: center;
+}
+
+/* Neutral (non-alarming) variant used when the camera works but only the
+   background-removal cutout is unavailable. */
+.cam-banner--info {
+  background: rgba(20, 28, 40, 0.9);
+  border-color: #2a3a5a;
+  color: #cfe0ff;
 }
 
 .hidden {

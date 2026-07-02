@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "postinstall": "node scripts/copy-pdf-worker.mjs"
+    "postinstall": "node scripts/copy-pdf-worker.mjs && node scripts/copy-mediapipe-assets.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.22",

@@ -20,6 +20,7 @@ export default function Presenter({ deckId }: { deckId: string }) {
   const [headHidden, setHeadHidden] = useState(false);
   const [trayVisible, setTrayVisible] = useState(false);
   const [camMessage, setCamMessage] = useState('');
+  const [camKind, setCamKind] = useState<'blocked' | 'error' | 'fallback' | ''>('');
 
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -302,8 +303,13 @@ export default function Presenter({ deckId }: { deckId: string }) {
   }, []);
 
   const onCamState = useCallback((s: CamState, msg?: string) => {
-    if (s === 'blocked' || s === 'error') setCamMessage(msg || 'Camera unavailable.');
-    else setCamMessage('');
+    if (s === 'blocked' || s === 'error' || s === 'fallback') {
+      setCamKind(s);
+      setCamMessage(msg || 'Camera unavailable.');
+    } else {
+      setCamKind('');
+      setCamMessage('');
+    }
   }, []);
 
   return (
@@ -324,10 +330,16 @@ export default function Presenter({ deckId }: { deckId: string }) {
       {/* Floating head cutout */}
       {phase === 'ready' && <HeadOverlay hidden={headHidden} onCamState={onCamState} />}
 
-      {/* Camera fallback banner */}
+      {/* Camera status banner. Only the genuine permission block tells the user
+          to check Safari camera settings; a failed cutout model now falls back
+          to the plain camera feed and shows a neutral note instead. */}
       {camMessage && !headHidden && (
-        <div className="cam-banner">
-          {camMessage} Slides still work — check Safari camera permissions to show your head.
+        <div className={`cam-banner${camKind === 'fallback' ? ' cam-banner--info' : ''}`}>
+          {camKind === 'blocked'
+            ? `${camMessage} Slides still work — allow camera access in Safari to show your head.`
+            : camKind === 'fallback'
+            ? camMessage
+            : `${camMessage} Slides still work.`}
         </div>
       )}
 

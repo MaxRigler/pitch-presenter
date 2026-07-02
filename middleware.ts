@@ -10,6 +10,7 @@ function isBypassed(pathname: string): boolean {
     pathname.startsWith('/_next') ||
     pathname === '/favicon.ico' ||
     pathname === '/pdf.worker.min.mjs' ||
+    pathname.startsWith('/mediapipe/') ||
     pathname.startsWith('/icons') ||
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?)$/.test(pathname)
   );

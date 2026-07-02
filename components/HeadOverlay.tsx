@@ -2,7 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 
-export type CamState = 'idle' | 'starting' | 'live' | 'blocked' | 'error';
+export type CamState =
+  | 'idle'
+  | 'starting'
+  | 'live'
+  | 'blocked'
+  | 'error'
+  // Camera works but the segmentation model couldn't load: we show the raw
+  // (rectangular) camera feed instead of the background-removed cutout.
+  | 'fallback';
 
 type Props = {
   hidden: boolean;
@@ -12,10 +20,11 @@ type Props = {
 type Transform = { x: number; y: number; scale: number };
 
 const STORAGE_KEY = 'pp_head_transform_v1';
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
-const WASM_ROOT =
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm';
+// Self-hosted (same-origin) so the WASM version always matches the installed
+// @mediapipe/tasks-vision and iOS Safari privacy/network blocks can't stop the
+// load. Assets are placed in /public/mediapipe by scripts/copy-mediapipe-assets.mjs.
+const MODEL_URL = '/mediapipe/selfie_segmenter.tflite';
+const WASM_ROOT = '/mediapipe/wasm';
 
 const PROC_WIDTH = 320; // downscaled segmentation input width
 const TARGET_FPS = 28;
@@ -93,6 +102,21 @@ export default function HeadOverlay({ hidden, onCamState }: Props) {
       const baseW = Math.min(360, Math.round(window.innerWidth * 0.34));
       canvas.style.width = `${baseW}px`;
       canvas.style.height = `${Math.round((baseW * procH) / procW)}px`;
+      // Keep the raw-camera fallback video sized to the same box (native aspect).
+      video.style.width = `${baseW}px`;
+      video.style.height = `${Math.round((baseW * vh) / vw)}px`;
+    }
+
+    // Camera works but segmentation couldn't load: show the plain (mirrored)
+    // camera feed instead of the transparent cutout, so the presenter's face
+    // still appears over the slides.
+    function enterFallback(err?: unknown) {
+      if (err) console.error('[HeadOverlay] segmentation unavailable:', err);
+      canvas.classList.add('hidden');
+      video.classList.remove('visually-hidden');
+      video.classList.add('cam-fallback');
+      sizeCanvases();
+      setState('fallback', 'Background removal unavailable — showing plain camera.');
     }
 
     function setState(s: CamState, msg?: string) {
@@ -152,8 +176,10 @@ export default function HeadOverlay({ hidden, onCamState }: Props) {
             makeOpts('CPU')
           );
         }
-      } catch {
-        setState('error', 'Could not load the segmentation model.');
+      } catch (err) {
+        // The camera itself is fine (getUserMedia already succeeded) — only the
+        // cutout model failed. Fall back to the raw feed instead of showing nothing.
+        enterFallback(err);
         return;
       }
       if (stopped) return;

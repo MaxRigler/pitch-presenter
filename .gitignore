@@ -32,3 +32,7 @@ yarn-error.log*
 
 # generated pdf worker (copied from node_modules on install)
 /public/pdf.worker.min.mjs
+
+# generated MediaPipe WASM runtime (copied from node_modules on install;
+# the selfie_segmenter.tflite model is committed and NOT ignored)
+/public/mediapipe/wasm/
